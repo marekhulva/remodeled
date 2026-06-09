@@ -84,19 +84,23 @@ class CloudSite(OnPremSite):
         destinations = d.get('destinations')
         if destinations and 'cloud_provider' not in destinations:
             destinations = {**destinations, 'cloud_provider': d.get('cloud', 'aws')}
-        return cls(name=d['name'],
-                   cloud=d.get('cloud', 'aws'),
-                   region=d.get('region'),
-                   workloads=d.get('workloads', ['EC2']),
-                   vm_count=d.get('vm_count', 100),
-                   storage_tb=d.get('storage_tb', 10),
-                   backup_software=d.get('backup_software', 'commvault'),
-                   backup_target=d.get('backup_target', 'none'),
-                   retention_days=d.get('retention_days'),
-                   media_agents=d.get('media_agents'),
-                   callout=d.get('callout'),
-                   deployment=d.get('deployment', 'software'),
-                   destinations=destinations)
+        obj = cls(name=d['name'],
+                  cloud=d.get('cloud', 'aws'),
+                  region=d.get('region'),
+                  workloads=d.get('workloads', ['EC2']),
+                  vm_count=d.get('vm_count', 100),
+                  storage_tb=d.get('storage_tb', 10),
+                  backup_software=d.get('backup_software', 'commvault'),
+                  backup_target=d.get('backup_target', 'none'),
+                  retention_days=d.get('retention_days'),
+                  media_agents=d.get('media_agents'),
+                  callout=d.get('callout'),
+                  deployment=d.get('deployment', 'software'),
+                  destinations=destinations)
+        # agp_connected=false marks an isolated cloud site — no AGP source line drawn
+        if d.get('agp_connected') is False:
+            obj.agp_source = 'never'
+        return obj
 
     def render(self, x, y, w, h):
         shapes = []

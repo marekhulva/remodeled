@@ -609,3 +609,34 @@ class AGPZone(Component):
                            color=COLORS['positive'],
                            align='center', valign='middle'))
         return shapes
+
+
+class CleanroomZone(AGPZone):
+    """Standalone Cleanroom zone — Commvault now offers Cleanroom Recovery
+    WITHOUT an AGP, so a cleanroom can exist as its own component instead of
+    a card bundled inside an AGPZone.
+
+    Reuses every bit of AGPZone's sizing/placement/render machinery by making
+    the single CloudCleanroom the zone's *card*: `self.agps` holds one
+    CloudCleanroom and `self.cleanroom` stays None. That way preferred_size,
+    size_options, min_size, fit_to_width, cloud_entry_*, routing_anchors and
+    render all work unchanged — they only ever iterate `self.agps`.
+
+    When a cleanroom DOES recover from an AGP it stays bundled in AGPZone via
+    the legacy `agps[i].cleanroom` sub-object; this zone is for the AGP-less
+    case (config carries no `source_agp`)."""
+    agp_source = 'never'
+
+    def __init__(self, config):
+        self.break_ = AirGapBreak()
+        provider = config.get('cloud_provider', 'azure')
+        self.agps = [CloudCleanroom(
+            cloud_provider=provider,
+            tenant=config.get('tenant', 'Customer Tenant'),
+            capacity_tb=config.get('capacity_tb', 40),
+            status_labels=config.get('status_labels'),
+        )]
+        # No bundled cleanroom — the cleanroom *is* the card.
+        self.cleanroom = None
+        self.callout_text = config.get('callout', 'Isolated Cyber Recovery')
+        self.layout_mode = self.LAYOUT_HORIZONTAL

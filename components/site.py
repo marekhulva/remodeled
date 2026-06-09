@@ -209,20 +209,24 @@ class OnPremSite(Component):
 
     @classmethod
     def from_dict(cls, d):
-        return cls(name=d['name'],
-                   workloads=d.get('workloads', ['VMs']),
-                   vm_count=d.get('vm_count', 100),
-                   storage_tb=d.get('storage_tb', 10),
-                   backup_software=d.get('backup_software', 'commvault'),
-                   backup_target=d.get('backup_target', 'hsx'),
-                   hsx_nodes=d.get('hsx_nodes', 3),
-                   hsx_tb=d.get('hsx_tb', 150),
-                   retention_days=d.get('retention_days'),
-                   media_agents=d.get('media_agents'),
-                   callout=d.get('callout'),
-                   deployment=d.get('deployment', 'software'),
-                   destinations=d.get('destinations'),
-                   show_status=d.get('show_status'))
+        obj = cls(name=d['name'],
+                  workloads=d.get('workloads', ['VMs']),
+                  vm_count=d.get('vm_count', 100),
+                  storage_tb=d.get('storage_tb', 10),
+                  backup_software=d.get('backup_software', 'commvault'),
+                  backup_target=d.get('backup_target', 'hsx'),
+                  hsx_nodes=d.get('hsx_nodes', 3),
+                  hsx_tb=d.get('hsx_tb', 150),
+                  retention_days=d.get('retention_days'),
+                  media_agents=d.get('media_agents'),
+                  callout=d.get('callout'),
+                  deployment=d.get('deployment', 'software'),
+                  destinations=d.get('destinations'),
+                  show_status=d.get('show_status'))
+        # agp_connected=false marks a dark/isolated site — no AGP source line drawn
+        if d.get('agp_connected') is False:
+            obj.agp_source = 'never'
+        return obj
 
     def preferred_size(self):
         inner_w, inner_h = self._inner.preferred_size()

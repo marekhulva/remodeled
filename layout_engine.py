@@ -23,7 +23,7 @@ never changes.
 import re
 from collections import defaultdict
 
-from components import AGPZone, UnityCard, COLORS
+from components import AGPZone, UnityCard, COLORS, CleanroomZone
 from components.saas_agp_card import SaaSAGPCard
 from components.base import text, line, oval
 from components.connection import Connection as _ConnStyle
@@ -103,11 +103,9 @@ def _rect_overlap(a, b, slack=0.02):
 
 
 def _copy_badge(x, y, num):
-    return [oval(x, y, BADGE_SIZE, BADGE_SIZE,
-                 fill=COLORS['purple_primary'],
-                 stroke=COLORS['text_primary'], sw=1,
-                 text_content=str(num),
-                 fs=10, text_color=COLORS['text_primary'])]
+    # Numbered copy badges (the 1/2/3 circles) are disabled — they cluttered the
+    # diagram. Return nothing; call sites stay intact so this is easy to revert.
+    return []
 
 
 def _is_replication(c):
@@ -119,7 +117,16 @@ def _is_replication(c):
 # ── AGP placement scorer ───────────────────────────────────────────────────
 
 def _score_agp_placement(zone, site_rects, source_site_ids, site_ids,
-                          min_x=None, min_y=None):
+                          min_x=None, min_y=None, prefer=None):
+    """Pick (x, y, size_option) for an AGP zone.
+
+    `prefer='right'` makes "to the right of the sites" a HARD intent: if any
+    right-of-sites option fits (no overlap / no canvas overflow), it wins —
+    even if a below-the-sites slot would score better on raw distance-to-
+    source. Wrapping the AGP below is then a true fallback, used only when it
+    genuinely cannot fit on the right. Without `prefer`, the old pure-distance
+    behaviour is kept. Returns the option plus a `_fell_back` flag on the dict
+    so the caller can warn when intent could not be honoured."""
     options  = zone.size_options()
     site_ids = site_ids or [None] * len(site_rects)
     src_set  = set(source_site_ids or [])
@@ -143,16 +150,38 @@ def _score_agp_placement(zone, site_rects, source_site_ids, site_ids,
     else:
         candidates.append((MARGIN_LEFT, MARGIN_TOP + 0.1, 'origin'))
 
+    # A score above this means the placement fits (no overlap, no overflow):
+    # overlap scores -500, overflow -1000, a clean fit scores ~ -distance.
+    FITS = -500.0
+
     best = None
     best_score = -float('inf')
-    for cx, cy, _ in candidates:
+    best_right = None
+    best_right_score = -float('inf')
+    for cx, cy, name in candidates:
         for opt in options:
             sc = _score_one(cx, cy, opt['w'], opt['h'],
                             site_rects, source_rects, opt.get('shrunk'))
             if sc > best_score:
                 best_score = sc
                 best = (cx, cy, opt)
-    return best if best is not None else (MARGIN_LEFT, MARGIN_TOP + 0.1, options[0])
+            if name == 'right_of_sites' and sc > best_right_score and sc > FITS:
+                best_right_score = sc
+                best_right = (cx, cy, opt)
+
+    # Hard "right" intent: take the best fitting right-of-sites slot if one
+    # exists; otherwise fall through to `best` (likely a below slot) and flag it.
+    if prefer == 'right' and best_right is not None:
+        return best_right
+    if best is None:
+        return (MARGIN_LEFT, MARGIN_TOP + 0.1, options[0])
+    if prefer == 'right' and best_right is None:
+        # Intent could not be honoured — mark the chosen option so the caller
+        # can surface a warning (and, later, a preview-before-commit).
+        cx, cy, opt = best
+        opt = {**opt, '_fell_back': 'right'}
+        return (cx, cy, opt)
+    return best
 
 
 def _score_one(x, y, w, h, all_sites, source_sites, shrunk):
@@ -180,9 +209,15 @@ def _route_connections(scenario, row_dicts, registry):
              if c.get('from') in registry and c.get('to') in registry]
     if not valid:
         return []
-    max_bottom = max(cy + ch
-                     for _, _, cx, cy, cw, ch in registry.items())
-    lane_y = max_bottom + 0.55
+    # lane_y = where connection lines dip before routing horizontally.
+    # Only use main_row zone components (on-prem/cloud sites) — float
+    # components like SaaS cards sit below and would push lane_y way down.
+    row_bottoms = [cy + ch
+                   for _, comp, cx, cy, cw, ch in registry.items()
+                   if getattr(comp, 'zone', 'main_row') == 'main_row']
+    if not row_bottoms:
+        row_bottoms = [cy + ch for _, _, cx, cy, cw, ch in registry.items()]
+    lane_y = max(row_bottoms) + 0.55
     shapes = []
     for c in valid:
         fa = registry.anchors(c['from'])
@@ -194,10 +229,102 @@ def _route_connections(scenario, row_dicts, registry):
     return shapes
 
 
-def _place_agp_zone(zone, site_rects, source_site_ids, site_ids, registry):
-    """Position AGP zone to the RIGHT of sites, draw source lines. Zero isinstance."""
-    x, y, chosen = _score_agp_placement(zone, site_rects, source_site_ids, site_ids)
-    zone.apply_size_option(chosen)
+def _feeds_agp(comp, comp_id, src_set):
+    """Does this placed component draw a backup-copy feed line into the AGP?
+
+    When the AGP has an EXPLICIT source list (`src_set` non-empty), that list is
+    authoritative for EVERY site — only the named sites feed it, regardless of a
+    component's `agp_source` default. This is what lets "AGP only from AWS" mean
+    only AWS, instead of on-prem sites drawing lines anyway because they default
+    to agp_source='always'. With no explicit list, fall back to the per-component
+    default: 'always' feeds, 'explicit' (e.g. SaaS) does not, 'never' never does."""
+    if comp.agp_source == 'never':
+        return False
+    if src_set:
+        return comp_id in src_set
+    return comp.agp_source != 'explicit'
+
+
+def _resolve_anchor_rect(anchor, registry):
+    """Map a user-facing anchor reference to a placed component's rect.
+    Accepts an exact component id (e.g. a site id), or a friendly alias
+    ('agp', 'cleanroom'). Returns (x, y, w, h) or None if not placed yet.
+    Component-type-blind: it only reads the registry, never asks what a
+    component *is*."""
+    items = list(registry.items())
+    for cid, comp, x, y, w, h in items:
+        if cid == anchor:
+            return (x, y, w, h)
+    a = (anchor or '').strip().lower()
+    alias = {'agp': '__agp_', 'agp_zone': '__agp_',
+             'cleanroom': '__cleanroom_', 'clean room': '__cleanroom_',
+             'clean_room': '__cleanroom_'}
+    prefix = alias.get(a)
+    if prefix:
+        for cid, comp, x, y, w, h in items:
+            if cid.startswith(prefix):
+                return (x, y, w, h)
+    return None
+
+
+def _resolve_position(spec, registry, w, h, default_gap=0.5):
+    """THE general position resolver. Turns a uniform `position` property —
+    carried by ANY component — into an absolute (x, y). One function, every
+    component type, every direction. No per-component, no per-verb logic.
+
+        spec absent / None        → return None  (caller auto-lays-out)
+        {x, y}                     → pinned absolute
+        {anchor, side, gap?}       → relative to another placed component:
+                                     side ∈ right|left|above|below
+
+    `w, h` are the moving component's own size (needed to sit it left/above an
+    anchor). Returns (x, y) or None when the spec can't be resolved yet (e.g.
+    the anchor isn't placed)."""
+    if not isinstance(spec, dict):
+        return None
+    if spec.get('x') is not None and spec.get('y') is not None:
+        return (float(spec['x']), float(spec['y']))
+    anchor = spec.get('anchor')
+    if anchor is None:
+        return None
+    ar = _resolve_anchor_rect(anchor, registry)
+    if ar is None:
+        return None
+    ax, ay, aw, ah = ar
+    side = (spec.get('side') or 'right').strip().lower()
+    gap  = spec.get('gap', default_gap)
+    if side == 'right':  return (ax + aw + gap, ay)
+    if side == 'left':   return (ax - w - gap,  ay)
+    if side == 'below':  return (ax,            ay + ah + gap)
+    if side == 'above':  return (ax,            ay - h - gap)
+    return (ax + aw + gap, ay)   # default: right
+
+
+def _place_agp_zone(zone, site_rects, source_site_ids, site_ids, registry,
+                    prefer='right', position=None):
+    """Position AGP zone to the RIGHT of sites, draw source lines. Zero isinstance.
+
+    `prefer='right'` makes the right-of-sites slot a hard intent (see
+    _score_agp_placement). `position` is the general position property — when
+    set and resolvable it OVERRIDES the scorer entirely (pin / relative anchor).
+    Returns (shapes, x, y, w, h, fell_back) where `fell_back` is None when
+    intent was honoured, or a reason string when the zone had to wrap below
+    despite the request."""
+    fell_back = None
+    # General position property wins over the scorer when present.
+    pin = None
+    if position is not None:
+        avail = max(2.0, CANVAS_W - MARGIN_RIGHT - MARGIN_LEFT)
+        zone.pick_layout(max_w=avail)
+        zw0, zh0 = zone.preferred_size()
+        pin = _resolve_position(position, registry, zw0, zh0)
+    if pin is not None:
+        x, y = pin
+    else:
+        x, y, chosen = _score_agp_placement(zone, site_rects, source_site_ids,
+                                            site_ids, prefer=prefer)
+        fell_back = chosen.pop('_fell_back', None)
+        zone.apply_size_option(chosen)
     zw, zh = zone.preferred_size()
 
     target_anchors = zone.routing_anchors(x, y, zw, zh)
@@ -209,16 +336,14 @@ def _place_agp_zone(zone, site_rects, source_site_ids, site_ids, registry):
     line_shapes = []
     src_set = set(source_site_ids or [])
 
-    # Shared bus_y = max bottom of all agp_source components
+    # Shared bus_y = max bottom of the components that actually feed this AGP
     source_bottoms = [cy + ch
-                      for _, comp, cx, cy, cw, ch in registry.items()
-                      if comp.agp_source != 'never']
+                      for cid, comp, cx, cy, cw, ch in registry.items()
+                      if _feeds_agp(comp, cid, src_set)]
     bus_y = (max(source_bottoms) + 0.25) if source_bottoms else (target_y + 0.25)
 
     for comp_id, comp, cx, cy, cw, ch in registry.items():
-        if comp.agp_source == 'never':
-            continue
-        if comp.agp_source == 'explicit' and comp_id not in src_set:
+        if not _feeds_agp(comp, comp_id, src_set):
             continue
         src_anchors = comp.routing_anchors(cx, cy, cw, ch)
         src_pt = src_anchors.get('storage_bottom', src_anchors['bottom_center'])
@@ -232,7 +357,33 @@ def _place_agp_zone(zone, site_rects, source_site_ids, site_ids, registry):
         line_shapes.append(line(bus_x, target_y, target_x, target_y,
                                 arrow='end', **stroke_kw))
 
-    return line_shapes + list(zone.render(x, y, zw, zh)), x, y, zw, zh
+    return line_shapes + list(zone.render(x, y, zw, zh)), x, y, zw, zh, fell_back
+
+
+def _place_cleanroom_zone(zone, site_rects, registry, top_y, hint_x=None,
+                          position=None):
+    """Position a standalone Cleanroom zone. The general `position` property
+    (same resolver as the AGP) wins when set — e.g. {anchor:'agp', side:'right'}
+    puts the cleanroom right of the AGP. Otherwise it defaults to the right of
+    all currently-placed content (or hint_x for the 2nd+ cleanroom)."""
+    avail0 = max(2.0, CANVAS_W - MARGIN_RIGHT - MARGIN_LEFT)
+    zone.pick_layout(max_w=avail0)
+    zw0, zh0 = zone.preferred_size()
+    pin = _resolve_position(position, registry, zw0, zh0) if position else None
+    if pin is not None:
+        x, y = pin
+    elif hint_x is not None:
+        x = hint_x
+        y = (min(r[1] for r in site_rects) if site_rects else top_y)
+    else:
+        right_edge = max((cx + cw for _, _, cx, cy, cw, ch in registry.items()),
+                         default=MARGIN_LEFT)
+        x = right_edge + AGP_GAP
+        y = (min(r[1] for r in site_rects) if site_rects else top_y)
+    avail = max(2.0, CANVAS_W - x - MARGIN_RIGHT)
+    zone.pick_layout(max_w=avail)
+    zw, zh = zone.preferred_size()
+    return list(zone.render(x, y, zw, zh)), x, y, zw, zh
 
 
 def _place_agp_zone_bottom(zone, ay, source_site_ids, registry, hint_x=None):
@@ -254,9 +405,7 @@ def _place_agp_zone_bottom(zone, ay, source_site_ids, registry, hint_x=None):
     # Collect source anchor x-coords
     src_anchors_list = []
     for comp_id, comp, cx, cy, cw, ch in registry.items():
-        if comp.agp_source == 'never':
-            continue
-        if comp.agp_source == 'explicit' and comp_id not in src_set:
+        if not _feeds_agp(comp, comp_id, src_set):
             continue
         anch = comp.routing_anchors(cx, cy, cw, ch)
         src_anchors_list.append(anch.get('storage_bottom', anch['bottom_center']))
@@ -489,6 +638,7 @@ def generate_layout(scenario):
     title      = scenario.get('title', f'Future State — {len(sites_data)} Sites')
     shapes     = [_title_shape(title)]
     registry   = PlacementRegistry()
+    layout_warnings = []   # non-fatal "couldn't honour intent" notes for the UI
 
     # ── Phase 0: Parse ─────────────────────────────────────────────────────
     all_comps = []
@@ -502,6 +652,13 @@ def generate_layout(scenario):
     agp_configs  = _agp_list if _agp_list else ([_agp_single] if _agp_single else [])
     agp_comps = [(f'__agp_{i}__', AGPZone(cfg), cfg)
                  for i, cfg in enumerate(agp_configs)]
+
+    # Standalone cleanrooms (Commvault Cleanroom Recovery without an AGP).
+    # Each renders as its own right-panel zone. Cleanrooms that DO recover
+    # from an AGP stay bundled inside their AGPZone via agps[i].cleanroom.
+    cleanroom_configs = scenario.get('cleanrooms', []) or []
+    cleanroom_comps = [(f'__cleanroom_{i}__', CleanroomZone(cfg), cfg)
+                       for i, cfg in enumerate(cleanroom_configs)]
 
     by_zone = defaultdict(list)
     for comp_id, comp, raw in all_comps:
@@ -533,6 +690,12 @@ def generate_layout(scenario):
         for _, comp, _ in by_zone.get('right_panel', []):
             mw, _ = comp.min_size()
             panel_reserve = max(panel_reserve, mw + AGP_GAP)
+    # Standalone cleanrooms always live in the right panel (agp_position is an
+    # AGP-only concept), so reserve horizontal room for them additively — they
+    # sit beside the sites/AGP rather than overlapping.
+    for _, comp, _ in cleanroom_comps:
+        mw, _ = comp.min_size()
+        panel_reserve += mw + AGP_GAP
 
     sites_max_w = CANVAS_W - MARGIN_LEFT - MARGIN_RIGHT
     if panel_reserve > 0:
@@ -599,6 +762,17 @@ def generate_layout(scenario):
         hint_x   = MARGIN_LEFT
         for i, (comp_id, comp, cfg) in enumerate(panel_entries):
             src_ids = agp_source_ids(scenario, agp_index=i)
+            # The general `position` property overrides the coarse global
+            # agp_position: an AGP with an explicit position is pinned by the
+            # resolver regardless of right/bottom mode.
+            if isinstance(cfg, dict) and cfg.get('position'):
+                agp_shps, ax, ay, aw, ah, _fb = _place_agp_zone(
+                    comp, site_rects, src_ids, row_ids, registry,
+                    prefer='right', position=cfg.get('position'))
+                shapes.extend(agp_shps)
+                registry.register(comp_id, comp, ax, ay, aw, ah)
+                shapes.extend(_copy_badge(ax + aw + 0.05, ay, agp_badge_num))
+                continue
             agp_shps, ax, ay, aw, ah = _place_agp_zone_bottom(
                 comp, bottom_y, src_ids, registry, hint_x=hint_x)
             shapes.extend(agp_shps)
@@ -608,15 +782,36 @@ def generate_layout(scenario):
     else:
         for i, (comp_id, comp, cfg) in enumerate(panel_entries):
             src_ids   = agp_source_ids(scenario, agp_index=i)
-            agp_shps, ax, ay, aw, ah = _place_agp_zone(
-                comp, site_rects, src_ids, row_ids, registry)
+            agp_shps, ax, ay, aw, ah, fell_back = _place_agp_zone(
+                comp, site_rects, src_ids, row_ids, registry, prefer='right',
+                position=(cfg or {}).get('position') if isinstance(cfg, dict) else None)
             shapes.extend(agp_shps)
             registry.register(comp_id, comp, ax, ay, aw, ah)
+            if fell_back == 'right':
+                layout_warnings.append({
+                    'component': comp_id,
+                    'intent': 'agp_position=right',
+                    'message': "AGP couldn't fit to the right of the sites at a "
+                               "legible size, so it was stacked below instead.",
+                })
             # AGP copy badge
             bus_x    = ax - 0.15
             t_anchors = comp.routing_anchors(ax, ay, aw, ah)
             target_y  = t_anchors['cloud_entry'][1]
             shapes.extend(_copy_badge(bus_x - 0.12, target_y - 0.12, agp_badge_num))
+
+    # ── Phase 4b: Standalone cleanroom placement ───────────────────────────
+    # Placed to the right of everything already laid down (sites + any AGP),
+    # top-aligned to the site row. No site→cleanroom source lines: a standalone
+    # cleanroom recovers from backups generally, not a single site.
+    cr_hint_x = None
+    for comp_id, comp, cfg in cleanroom_comps:
+        cr_shps, cx, cy, cw, ch = _place_cleanroom_zone(
+            comp, site_rects, registry, top_y=row_top_y, hint_x=cr_hint_x,
+            position=(cfg or {}).get('position') if isinstance(cfg, dict) else None)
+        shapes.extend(cr_shps)
+        registry.register(comp_id, comp, cx, cy, cw, ch)
+        cr_hint_x = cx + cw + AGP_GAP
 
     # ── Phase 5: Float placement ───────────────────────────────────────────
     float_entries = by_zone.get('float', [])
@@ -717,4 +912,5 @@ def generate_layout(scenario):
         'content_w':  round(content_w + MARGIN_LEFT, 4),
         'content_h':  round(content_h + 0.3, 4),
         'shapes':     shapes,
+        'warnings':   layout_warnings,
     }
