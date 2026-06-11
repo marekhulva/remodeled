@@ -114,6 +114,23 @@ class OnPremSite(Component):
         # Gateways still live in-site because they're how Commvault reaches
         # the customer's data.
         hosted = self.deployment == 'saas'
+        # SaaS (Commvault-hosted): no in-site CommServe and no Media Agents —
+        # Commvault hosts the control plane. BUT the in-site Backup GATEWAYS
+        # stay (that's how Commvault Cloud reaches the customer's data). Show
+        # 2 gateways by default, relabelled GW / "Gateway" (not Media Agent),
+        # identical whether the protected site is on-prem or in a cloud.
+        if hosted:
+            # Gateways behave exactly like Media Agents: HSX (and hyperconverged
+            # clusters) already host the data movers for the customer, so NO
+            # separate gateways there. Only non-appliance targets get gateways.
+            hsx_or_hci = (backup_target == 'hsx') or self._is_hyperconverged
+            if not hsx_or_hci:
+                if media_agents is None:
+                    ma_count = 2
+                ma_badge = 'GW'
+                ma_label_singular = 'Gateway'
+                ma_label_plural = 'Gateways'
+            # else: ma_count stays 0 — HSX hosts the movers, no gateways drawn
         # Hyperconverged sites suppress the Command-Center / data-mover row
         # entirely — the ClusterAppliance below carries all those roles.
         command_center_row = (
@@ -146,8 +163,8 @@ class OnPremSite(Component):
         # moment they describe (matches the template's hand-annotated look,
         # not a tidy aligned column).
         non_cv = (not self.is_commvault) and (callout is None)
-        self._gap_pre    = Callout('No Pre-Backup Detection',    'negative') if non_cv else None
-        self._gap_inline = Callout('No Inline Backup Detection', 'negative') if non_cv else None
+        self._gap_pre    = None  # "No Pre-Backup Detection" callout removed
+        self._gap_inline = None  # "No Inline Backup Detection" callout removed
 
         plds = (ProtectedDataLayer(target_kind=backup_target,
                                    is_commvault=self.is_commvault,

@@ -194,11 +194,15 @@ class BackupSoftwareStack(Component):
         # Pack lock + server so their VISIBLE edges sit next to each other
         # with a tiny gap — accounting for each icon's internal padding.
         gap = server_size * 0.14
-        cluster_visible_w = lock_visible_w + gap + server_visible_w
+        # Veeam (VBR) renders WITHOUT the immutability lock; recenter the
+        # server so there's no empty gap where the lock would sit.
+        show_lock = self.badge != 'VBR'
+        lead = (lock_visible_w + gap) if show_lock else 0
+        cluster_visible_w = lead + server_visible_w
         cluster_x = (content_x + (indicator_w - cluster_visible_w) / 2
                      - self.SERVER_VISIBLE_LEFT * server_size)
 
-        server_x = cluster_x + lock_visible_w + gap
+        server_x = cluster_x + lead
         server_y = content_y + self.PAD * 0.3
         # Lock positioned so its visible right edge touches server's visible left
         lock_x = server_x + self.SERVER_VISIBLE_LEFT * server_size - lock_visible_w - gap
@@ -218,8 +222,9 @@ class BackupSoftwareStack(Component):
         else:
             shapes.append(image(server_x, server_y, server_size, server_size,
                                 IMAGES['cs_server']))
-            shapes.append(image(lock_x, lock_y, lock_size, lock_size,
-                                IMAGES['cs_lock']))
+            if show_lock:
+                shapes.append(image(lock_x, lock_y, lock_size, lock_size,
+                                    IMAGES['cs_lock']))
 
             # Vendor badge oval — sits at the server's VISIBLE bottom-right corner,
             # mostly OUTSIDE the server with just a small overlap kissing the corner.

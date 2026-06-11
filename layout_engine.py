@@ -521,7 +521,8 @@ def _place_saas_app_rows(saas_app_data, agp_configs, start_x, start_y,
                                stroke=COLORS['text_muted'], sw=1.0, dash='dash'))
             _brk  = _AGB()
             _bs   = s * 0.85
-            mid_x = cx + card_w + LINE_GAP / 2
+            # Brick wall sits closer to the AGP end of the interrupted line.
+            mid_x = cx + card_w + LINE_GAP * 0.68
             bw, bh = _brk.BOLT_W * _bs, _brk.BOLT_H * _bs
             ws    = _brk.WALL_SIZE * _bs
             lh    = _brk.LABEL_H * _bs

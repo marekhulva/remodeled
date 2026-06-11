@@ -32,14 +32,19 @@ class SaaSAGPCard(Component):
     zone       = 'float'
     agp_source = 'never'
 
-    LABEL_H       = 0.16
-    UNDERLINE_H   = 0.0           # underline removed
+    # No card box, no status bullets — just the big cloud + its inner icons,
+    # with a small "Air Gap Protect" label on top (matches the main AGP cloud).
+    LABEL_H       = 0.18
+    UNDERLINE_H   = 0.0
     LABEL_BLOCK_H = LABEL_H + UNDERLINE_H
     LABEL_GAP     = 0.04
-    CARD_PAD      = 0.06
-    CARD_RADIUS   = 0.06
-    # Tighter card: scale cloud down by ~0.85 inside the card width
-    CARD_W        = CLOUD_W * 0.85 + CARD_PAD * 2
+    # Big cloud: use the full (unscaled) cloud footprint, slot a touch wider.
+    BIG_CLOUD_W   = 1.30
+    BIG_CLOUD_H   = 0.68
+    BIG_SHIELD    = 0.34
+    BIG_LOGO      = 0.34 * 0.65
+    BIG_ICON_GAP  = 1.30 * 0.06
+    CARD_W        = BIG_CLOUD_W + 0.12
 
     def __init__(self, cloud_provider='azure', **_extra):
         self.cloud_provider = cloud_provider.lower()
@@ -53,8 +58,7 @@ class SaaSAGPCard(Component):
         return cls(cloud_provider=config.get('cloud_provider', 'azure'))
 
     def preferred_size(self):
-        card_h = CLOUD_H + self.CARD_PAD * 2
-        h = self.LABEL_BLOCK_H + self.LABEL_GAP + card_h
+        h = self.LABEL_BLOCK_H + self.LABEL_GAP + self.BIG_CLOUD_H
         return (self.CARD_W, h)
 
     def line_anchor_y(self, y, scale=1.0):
@@ -62,62 +66,41 @@ class SaaSAGPCard(Component):
         return (y
                 + (self.LABEL_H + self.UNDERLINE_H) * scale
                 + self.LABEL_GAP * scale
-                + self.CARD_PAD * scale
-                + CLOUD_H * scale * ICONS_Y_CENTER)
+                + self.BIG_CLOUD_H * scale * ICONS_Y_CENTER)
 
     def render(self, x, y, w, h):
         pref_h = self.preferred_size()[1]
         s = h / pref_h if pref_h > 0 else 1.0
 
-        # Card itself is now ~0.85× the original cloud width — shrink the
-        # internal cloud area to match so proportions stay clean.
-        CARD_INNER_SCALE = 0.85
-        cloud_w     = CLOUD_W     * s * CARD_INNER_SCALE
-        cloud_h     = CLOUD_H     * s * CARD_INNER_SCALE
-        shield_size = SHIELD_SIZE * s
-        logo_size   = LOGO_SIZE   * s
-        icon_gap    = ICON_GAP    * s
+        cloud_w     = self.BIG_CLOUD_W * s
+        cloud_h     = self.BIG_CLOUD_H * s
+        shield_size = self.BIG_SHIELD  * s
+        logo_size   = self.BIG_LOGO    * s
+        icon_gap    = self.BIG_ICON_GAP * s
         label_h     = self.LABEL_H     * s
-        underline_h = self.UNDERLINE_H * s
         label_gap   = self.LABEL_GAP   * s
-        card_pad    = self.CARD_PAD    * s
 
         shapes = []
 
-        label_w = min(w * 0.90, 2.0)
-        label_x = x + (w - label_w) / 2
-        # 'Air Gap' label uses the same font sizing as the SaaS-app label
-        shapes.append(text(label_x, y, label_w, label_h,
-                           'Air Gap', fs=max(6, round(8 * s)),
+        # Label on top (no card, no bullets)
+        shapes.append(text(x, y, w, label_h,
+                           'Air Gap Protect', fs=max(6, round(9 * s)),
                            color=COLORS['text_primary'],
-                           bold=True, align='center'))
-        # underline removed per design
+                           bold=True, align='center', valign='middle'))
 
-        container_top = y + label_h + underline_h + label_gap
-        card_h_box    = cloud_h + card_pad * 2
+        # Big cloud, centered, no surrounding card box
+        cloud_x = x + (w - cloud_w) / 2
+        cloud_y = y + label_h + label_gap
+        shapes.append(image(cloud_x, cloud_y, cloud_w, cloud_h, IMAGES['agp_cloud']))
 
-        shapes.append(rect(x, container_top, w, card_h_box,
-                           fill=None, stroke=COLORS['purple_primary'], sw=1.0,
-                           radius=self.CARD_RADIUS))
-
-        # Render the cloud image smaller than the slot it lives in — keeps
-        # card size unchanged but de-emphasizes the cloud picture.
-        CLOUD_IMG_SCALE = 0.65
-        img_w = cloud_w * CLOUD_IMG_SCALE
-        img_h = cloud_h * CLOUD_IMG_SCALE
-        cloud_x = x + (w - img_w) / 2
-        cloud_y = container_top + card_pad + (cloud_h - img_h) / 2
-        shapes.append(image(cloud_x, cloud_y, img_w, img_h, IMAGES['agp_cloud']))
-
+        # Shield + provider logo centered inside the cloud
         row_w = shield_size + icon_gap + logo_size
-        row_x = cloud_x + (img_w - row_w) / 2
-        row_cy = cloud_y + img_h * ICONS_Y_CENTER
+        row_x = cloud_x + (cloud_w - row_w) / 2
+        row_cy = cloud_y + cloud_h * ICONS_Y_CENTER
 
         shapes.append(image(row_x, row_cy - shield_size / 2,
                             shield_size, shield_size, IMAGES['agp_shield']))
-
-        # Pull logo closer to the shield so it doesn't bump into the cloud's right edge
-        logo_x = row_x + shield_size + icon_gap - logo_size * 0.30
+        logo_x = row_x + shield_size + icon_gap
         logo_y = row_cy - logo_size / 2
         if self._logo_key and IMAGES.get(self._logo_key):
             shapes.append(image(logo_x, logo_y, logo_size, logo_size,
