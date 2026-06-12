@@ -59,6 +59,8 @@ IMAGES = {
     'chip_files':        'chip-icons/files.png',
     'chip_vms':          'chip-icons/vms.png',
     'chip_applications': 'chip-icons/applications.png',
+    # Tech / data platform icons
+    'tech_iceberg':      'icons/tech/iceberg.png',
     # SaaS application logos (brand-colored tiles)
     'saas_m365':             'saas-icons/m365.png',
     'saas_ad_entra':         'saas-icons/ad_entra.png',
@@ -85,6 +87,9 @@ CHIP_ICON = {
     'vm':           'chip_vms',
     'applications': 'chip_applications',
     'apps':         'chip_applications',
+    # Data platform / lakehouse
+    'apache iceberg':   'tech_iceberg',
+    'iceberg':          'tech_iceberg',
     # SaaS applications — match by common names / aliases
     'm365':                'saas_m365',
     'microsoft 365':       'saas_m365',
