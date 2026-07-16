@@ -73,6 +73,20 @@ VENDOR_CONFIG = {
         'badge_fill': '#0076CE',
         'label':      'Avamar Server',
     },
+    'azure_backup': {
+        # Cloud-native control plane (Recovery Services Vault) — no
+        # customer-managed server. Always used with hosted_by_vendor=True,
+        # which shows this logo in place of the server+badge cluster.
+        'ui_key':      None,
+        'logo_key':    'azure_backup_logo',
+        'badge':       'AB',
+        'badge_fill':  '#0078D4',                      # Azure blue
+        'label':       'Azure Backup',
+        # Overrides the generic "Hosted by Azure Backup" template — this
+        # phrasing is what makes it unambiguous to a viewer at a glance
+        # that it's Microsoft's native backup, not a 3rd-party tool.
+        'hosted_label': 'Native Azure Backups',
+    },
     # Hyperconverged vendors (Rubrik, Cohesity, Unitrends) are NOT listed
     # here — they don't use the three-tier model (no separate CS card +
     # MAs + storage). They render via ClusterAppliance instead, which
@@ -107,10 +121,11 @@ class BackupSoftwareStack(Component):
 
     # Per-vendor display names used in the "Hosted by X" SaaS variant.
     SAAS_DISPLAY = {
-        'commvault': 'Commvault',
-        'veeam':     'Veeam',
-        'networker': 'Dell',
-        'avamar':    'Dell',
+        'commvault':    'Commvault',
+        'veeam':        'Veeam',
+        'networker':    'Dell',
+        'avamar':       'Dell',
+        'azure_backup': 'Azure Backup',
     }
 
     def __init__(self, vendor='commvault', label=None,
@@ -134,8 +149,13 @@ class BackupSoftwareStack(Component):
             hosted_by_vendor = bool(hosted_by_commvault)
         self.hosted_by_commvault = bool(hosted_by_vendor)
         if label is None and hosted_by_vendor:
-            display = self.SAAS_DISPLAY.get(vendor, vendor.title())
-            label = f'Hosted by {display}'
+            # A vendor can override the generic "Hosted by X" template with
+            # its own phrasing via cfg['hosted_label'] (e.g. Azure Backup
+            # wants "Native Azure Backups", not "Hosted by Azure Backup").
+            label = cfg.get('hosted_label')
+            if label is None:
+                display = self.SAAS_DISPLAY.get(vendor, vendor.title())
+                label = f'Hosted by {display}'
         self.label = label or cfg['label']
 
     def preferred_size(self):
@@ -169,9 +189,13 @@ class BackupSoftwareStack(Component):
         # Right side: UI screenshot if available, else center the vendor
         # logo in the slot (preserves square aspect — the logo is ~256x256
         # PNG with transparent padding so it scales cleanly).
+        # Hosted variant with a logo already fills the indicator slot with
+        # that same logo (see below) — skip the right slot there to avoid
+        # a duplicate. Hosted vendors with a UI screenshot instead of a
+        # logo (e.g. Commvault-hosted) are unaffected and still get it.
         if self._ui_src:
             shapes.append(image(ui_x, content_y, ui_w, content_h, self._ui_src))
-        elif self._logo_src:
+        elif self._logo_src and not self.hosted_by_commvault:
             logo_size = min(content_h * 0.85, ui_w * 0.85)
             logo_x = ui_x + (ui_w - logo_size) / 2
             logo_y = content_y + (content_h - logo_size) / 2
@@ -210,15 +234,31 @@ class BackupSoftwareStack(Component):
 
         if self.hosted_by_commvault:
             # SaaS variant: no in-site CommServe — drop the server icon
-            # AND the CS badge. Center the lock alone in the indicator
-            # slot at server-icon height so the visual weight matches a
-            # software card next to it.
-            big_lock_size = server_size * 0.85
-            big_lock_x = (content_x + indicator_w / 2) - big_lock_size / 2
-            big_lock_y = content_y + (content_h - big_lock_size) / 2
-            shapes.append(image(big_lock_x, big_lock_y,
-                                big_lock_size, big_lock_size,
-                                IMAGES['cs_lock']))
+            # AND the CS badge. When the vendor has its own logo (e.g.
+            # Azure Backup — a real product, not a stand-in), show that
+            # instead of the generic lock so the indicator slot still
+            # carries vendor identity. Vendors without a logo (e.g.
+            # Commvault-hosted) fall back to the bare lock as before.
+            # Center width: the right slot only has content in hosted mode
+            # when a UI screenshot exists (see above) — if it doesn't (the
+            # azure_backup case), there's nothing on the right, so center
+            # across the FULL card instead of just the indicator slot, or
+            # the logo reads as pushed off to the side.
+            center_w = indicator_w if self._ui_src else content_w
+            if self._logo_src:
+                big_logo_size = server_size * 0.85
+                big_logo_x = (content_x + center_w / 2) - big_logo_size / 2
+                big_logo_y = content_y + (content_h - big_logo_size) / 2
+                shapes.append(image(big_logo_x, big_logo_y,
+                                    big_logo_size, big_logo_size,
+                                    self._logo_src))
+            else:
+                big_lock_size = server_size * 0.85
+                big_lock_x = (content_x + center_w / 2) - big_lock_size / 2
+                big_lock_y = content_y + (content_h - big_lock_size) / 2
+                shapes.append(image(big_lock_x, big_lock_y,
+                                    big_lock_size, big_lock_size,
+                                    IMAGES['cs_lock']))
         else:
             shapes.append(image(server_x, server_y, server_size, server_size,
                                 IMAGES['cs_server']))

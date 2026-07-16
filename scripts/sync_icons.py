@@ -57,21 +57,22 @@ def fetch_svg(iconify_name: str) -> bytes:
         return resp.read()
 
 
-def _square_canvas(png_bytes: bytes, size: int = CANVAS_SIZE) -> bytes:
-    """Compose any-aspect PNG onto a transparent SIZExSIZE square, scale-to-fit
-    centered. Prevents the renderer from stretching wide logos into squares."""
+def _autocrop(png_bytes: bytes, size: int = CANVAS_SIZE) -> bytes:
+    """Crop transparent margins, scale longest edge to `size`. No padding added —
+    saves the logo at its natural aspect ratio so PPTX can place it without distortion."""
     img = Image.open(io.BytesIO(png_bytes)).convert('RGBA')
+    bbox = img.getbbox()
+    if bbox:
+        img = img.crop(bbox)
     w, h = img.size
     if w == 0 or h == 0:
         return png_bytes
-    scale = min(size / w, size / h)
+    scale = size / max(w, h)
     new_w = max(1, int(round(w * scale)))
     new_h = max(1, int(round(h * scale)))
     img = img.resize((new_w, new_h), Image.LANCZOS)
-    canvas = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    canvas.paste(img, ((size - new_w) // 2, (size - new_h) // 2), img)
     out = io.BytesIO()
-    canvas.save(out, 'PNG')
+    img.save(out, 'PNG')
     return out.getvalue()
 
 
@@ -79,7 +80,7 @@ def rasterize_svg(svg_bytes: bytes) -> bytes:
     # Render at higher resolution than canvas size so downscale produces
     # crisp pixels rather than upscale artifacts.
     raw = cairosvg.svg2png(bytestring=svg_bytes, output_height=CANVAS_SIZE * 2)
-    return _square_canvas(raw, CANVAS_SIZE)
+    return _autocrop(raw, CANVAS_SIZE)
 
 
 def main():

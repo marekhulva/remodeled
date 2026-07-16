@@ -19,7 +19,15 @@
   },
   "vmware": {
     "tier": "vendor", "iconify": "logos:vmware", "format": "svg",
-    "aliases": ["esxi", "vsphere", "vcenter"]
+    "aliases": ["esxi", "vsphere", "vcenter", "vmware vsphere", "vmware esxi"]
+  },
+  "hyperv": {
+    "tier": "vendor", "iconify": "logos:microsoft-windows", "format": "svg",
+    "aliases": ["hyper-v", "hyper v", "microsoft hyper-v", "windows server hyper-v"]
+  },
+  "nutanix": {
+    "tier": "vendor", "iconify": "simple-icons:nutanix", "format": "svg",
+    "aliases": ["nutanix ahv", "ahv"]
   },
   "netapp": {
     "tier": "vendor", "iconify": "simple-icons:netapp", "format": "svg",

@@ -49,6 +49,11 @@ class OnPremSite(Component):
                  deployment='software',
                  destinations=None,
                  unit_label='VMs',
+                 platforms=None,
+                 platforms_assumed=False,
+                 chips_per_row=None,
+                 secondary_targets=None,
+                 primary_target_covers=None,
                  **_extra):
         self.name = name
         self.unit_label = unit_label
@@ -171,7 +176,10 @@ class OnPremSite(Component):
                                    hsx_nodes=hsx_nodes, hsx_tb=hsx_tb,
                                    retention_days=retention_days,
                                    deployment=self.deployment,
-                                   show_status=_extra.get('show_status'))
+                                   show_status=_extra.get('show_status'),
+                                   secondary_targets=secondary_targets,
+                                   primary_target_covers=primary_target_covers,
+                                   workload_count=len(workloads or []))
                 if not no_local_storage else None)
         self._gap_immut  = (Callout('Not Immutable', 'negative')
                             if non_cv and plds else None)
@@ -180,7 +188,10 @@ class OnPremSite(Component):
         # later (which child is the vendor stack, which is the data layer).
         cas = ClientsAndStorage(workloads or ['VMs'], vm_count, storage_tb,
                                 is_commvault=self.is_commvault,
-                                unit_label=self.unit_label)
+                                unit_label=self.unit_label,
+                                platforms=platforms,
+                                platforms_assumed=platforms_assumed,
+                                max_chips_per_row=chips_per_row)
         children = [cas, command_center_row, dest_layer, plds]
         self._inner_children = [c for c in children if c]
         self._idx_vendor = self._inner_children.index(command_center_row) \
@@ -239,7 +250,12 @@ class OnPremSite(Component):
                   callout=d.get('callout'),
                   deployment=d.get('deployment', 'software'),
                   destinations=d.get('destinations'),
-                  show_status=d.get('show_status'))
+                  show_status=d.get('show_status'),
+                  platforms=d.get('platforms_display'),
+                  platforms_assumed=d.get('platforms_assumed', False),
+                  chips_per_row=d.get('chips_per_row'),
+                  secondary_targets=d.get('secondary_targets'),
+                  primary_target_covers=d.get('primary_target_covers'))
         # agp_connected=false marks a dark/isolated site — no AGP source line drawn
         if d.get('agp_connected') is False:
             obj.agp_source = 'never'

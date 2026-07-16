@@ -96,7 +96,10 @@ class CloudSite(OnPremSite):
                   media_agents=d.get('media_agents'),
                   callout=d.get('callout'),
                   deployment=d.get('deployment', 'software'),
-                  destinations=destinations)
+                  destinations=destinations,
+                  chips_per_row=d.get('chips_per_row'),
+                  secondary_targets=d.get('secondary_targets'),
+                  primary_target_covers=d.get('primary_target_covers'))
         # agp_connected=false marks an isolated cloud site — no AGP source line drawn
         if d.get('agp_connected') is False:
             obj.agp_source = 'never'

@@ -10,12 +10,16 @@ class WorkloadChip(Component):
     LABEL_H = 0.18
     RADIUS = 0.06
 
-    def __init__(self, label, icon=None):
+    def __init__(self, label, icon=None, unprotected=False):
         """`icon` (optional) is a lookup key that resolves to an image.
         Resolution order: registry (icon_resolver) → CHIP_ICON alias →
-        direct IMAGES key. None falls through to text-only label."""
+        direct IMAGES key. None falls through to text-only label.
+        `unprotected` is a layout hint only — ClientsAndStorage reads it
+        to decide whether to draw a small "Not Immutable" callout under
+        this specific chip; WorkloadChip itself doesn't render it."""
         self.label = label
         self._icon_src = self._resolve_icon(label, icon)
+        self.unprotected = bool(unprotected)
 
     @staticmethod
     def _resolve_icon(label, icon):

@@ -37,6 +37,9 @@ IMAGES = {
     'dell_logo':         'icons/vendor/dell.png',
     'cisco_logo':        'icons/vendor/cisco.png',
     'netapp_logo':       'icons/vendor/netapp.png',
+    # Official Microsoft icon (synced from the Azure architecture kit) —
+    # cleaner and on-brand vs. a cropped marketing banner.
+    'azure_backup_logo': 'icons/cloud/azure_backup.png',
     'data_domain_logo':  'icons/vendor/data_domain.png',
     # Commvault Unity dashboard thumbnail (used by UnityCard)
     'unity_ui':          'vendor-ui/unity_ui.png',
@@ -151,6 +154,17 @@ VENDOR_ARCH = {
         'ma_label_singular': 'Data Mover',
         'ma_label_plural':   'Data Movers',
         'badge_fill': '#0076CE',     # Dell blue
+    },
+    'azure_backup': {
+        # Cloud-native control plane (Recovery Services Vault) — no customer-
+        # managed controller/data-movers. Always rendered hosted_by_vendor
+        # (deployment='saas'), so cs_badge/ma_* here are fallbacks only.
+        'cs_badge': 'AB',
+        'cs_label': 'Azure Backup',
+        'ma_badge': 'GW',
+        'ma_label_singular': 'Gateway',
+        'ma_label_plural':   'Gateways',
+        'badge_fill': '#0078D4',     # Azure blue
     },
 }
 
