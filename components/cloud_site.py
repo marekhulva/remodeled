@@ -99,7 +99,9 @@ class CloudSite(OnPremSite):
                   destinations=destinations,
                   chips_per_row=d.get('chips_per_row'),
                   secondary_targets=d.get('secondary_targets'),
-                  primary_target_covers=d.get('primary_target_covers'))
+                  primary_target_covers=d.get('primary_target_covers'),
+                  spotlight=d.get('spotlight'),
+                  ad_enterprise=d.get('ad_enterprise'))
         # agp_connected=false marks an isolated cloud site — no AGP source line drawn
         if d.get('agp_connected') is False:
             obj.agp_source = 'never'

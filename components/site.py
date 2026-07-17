@@ -17,6 +17,9 @@ from .tokens import COLORS, VENDOR_ARCH
 from .layout_helpers import VStack, HStack
 from .clients_box import ClientsAndStorage
 from .backup_stack import BackupSoftwareStack
+from .commvault_cloud_card import CommvaultCloudCard
+from .ad_enterprise_card import ADEnterpriseCard
+from .workload_spotlight import WorkloadSpotlight
 from .media_agent import MediaAgent
 from .protected_layer import ProtectedDataLayer
 from .backup_destinations import BackupDestinationsLayer
@@ -54,6 +57,8 @@ class OnPremSite(Component):
                  chips_per_row=None,
                  secondary_targets=None,
                  primary_target_covers=None,
+                 spotlight=None,
+                 ad_enterprise=None,
                  **_extra):
         self.name = name
         self.unit_label = unit_label
@@ -139,8 +144,11 @@ class OnPremSite(Component):
         # Hyperconverged sites suppress the Command-Center / data-mover row
         # entirely — the ClusterAppliance below carries all those roles.
         command_center_row = (
-            HStack([BackupSoftwareStack(vendor=backup_software,
-                                        hosted_by_vendor=hosted),
+            HStack([CommvaultCloudCard() if (hosted and self.is_commvault)
+                    else BackupSoftwareStack(vendor=backup_software,
+                                             hosted_by_vendor=hosted),
+                    ADEnterpriseCard.from_dict(ad_enterprise)
+                    if (ad_enterprise and self.is_commvault) else None,
                     MediaAgent(count=ma_count, badge=ma_badge,
                                label_singular=ma_label_singular,
                                label_plural=ma_label_plural,
@@ -192,7 +200,12 @@ class OnPremSite(Component):
                                 platforms=platforms,
                                 platforms_assumed=platforms_assumed,
                                 max_chips_per_row=chips_per_row)
-        children = [cas, command_center_row, dest_layer, plds]
+        # `spotlight` accepts one dict or a list of dicts — each becomes its
+        # own full-width strip, stacked in order below the vendor card.
+        spot_cfgs = ((spotlight if isinstance(spotlight, list) else [spotlight])
+                     if spotlight else [])
+        spots = [WorkloadSpotlight.from_dict(s) for s in spot_cfgs if s]
+        children = [cas, command_center_row, *spots, dest_layer, plds]
         self._inner_children = [c for c in children if c]
         self._idx_vendor = self._inner_children.index(command_center_row) \
                            if command_center_row else None
@@ -200,7 +213,12 @@ class OnPremSite(Component):
         # For non-CV sites, the only callout we keep INSIDE the container is
         # the inline one (on the arrow between vendor stack and data layer).
         # Pre-Backup goes ABOVE the container, Not Immutable goes BELOW.
-        self._inner_gap = (self.CHILD_GAP + 0.22) if non_cv else self.CHILD_GAP
+        # The Commvault-SaaS banner (CommvaultCloudCard) is the same taller
+        # card style as the non-CV vendor stack, so it gets the same wider
+        # breathing room — the tight CHILD_GAP was tuned for the compact
+        # BackupSoftwareStack card, not this one.
+        wide_gap = non_cv or (hosted and self.is_commvault)
+        self._inner_gap = (self.CHILD_GAP + 0.22) if wide_gap else self.CHILD_GAP
         self._inner = VStack(self._inner_children, gap=self._inner_gap, align='stretch')
         # Scatter zones reserved above the label block and below the container.
         # Callout preferred height is ≈ 0.24", + breathing gap.
@@ -255,7 +273,9 @@ class OnPremSite(Component):
                   platforms_assumed=d.get('platforms_assumed', False),
                   chips_per_row=d.get('chips_per_row'),
                   secondary_targets=d.get('secondary_targets'),
-                  primary_target_covers=d.get('primary_target_covers'))
+                  primary_target_covers=d.get('primary_target_covers'),
+                  spotlight=d.get('spotlight'),
+                  ad_enterprise=d.get('ad_enterprise'))
         # agp_connected=false marks a dark/isolated site — no AGP source line drawn
         if d.get('agp_connected') is False:
             obj.agp_source = 'never'

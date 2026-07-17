@@ -46,7 +46,7 @@ class CommvaultCloudCard(Component):
     THUMB_ASPECT = 527484 / 356134    # match UnityCard's UI thumbnail aspect
     SUBTITLE_H = 0.20
     GAP = 0.04
-    LOCK_FRAC = 0.55      # lock icon size relative to thumb height
+    LOCK_FRAC = 1.40      # lock icon size relative to thumb height
 
     def __init__(self,
                  title='Commvault SaaS',
@@ -93,19 +93,20 @@ class CommvaultCloudCard(Component):
                            align='center', valign='middle'))
         row_y += self.TITLE_H + self.GAP
 
-        # Thumbnail (Command Center UI) + lock icon to its right.
-        # Together they sit centered as a group.
+        # Thumbnail (Command Center UI), centered on its own — the lock is
+        # no longer part of this group, it's pinned to the card's right edge.
         thumb_w = self.THUMB_H * self.THUMB_ASPECT
-        lock_size = self.THUMB_H * self.LOCK_FRAC
-        gap = 0.10
-        group_w = thumb_w + gap + lock_size
-        group_x = cx + (card_w - group_w) / 2
+        thumb_x = cx + (card_w - thumb_w) / 2
 
         if IMAGES.get('unity_ui'):
-            shapes.append(image(group_x, row_y, thumb_w, self.THUMB_H,
+            shapes.append(image(thumb_x, row_y, thumb_w, self.THUMB_H,
                                 IMAGES['unity_ui']))
         if IMAGES.get('cs_lock'):
-            lock_x = group_x + thumb_w + gap
+            # Flush against the right edge, sitting over the same row —
+            # same vertical center as the thumbnail, but pushed out to the
+            # right so it hangs above the tail end of the subtitle line.
+            lock_size = self.THUMB_H * self.LOCK_FRAC
+            lock_x = inner_x + inner_w - lock_size
             lock_y = row_y + (self.THUMB_H - lock_size) / 2
             shapes.append(image(lock_x, lock_y, lock_size, lock_size,
                                 IMAGES['cs_lock']))

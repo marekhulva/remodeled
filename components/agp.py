@@ -278,6 +278,21 @@ class AirGapBreak(Component):
         return shapes
 
 
+class _NullBreak(Component):
+    """Zero-size stand-in for AirGapBreak — used only when a standalone
+    Cleanroom config opts into `direct_connect` (no airgap-break bolt/wall/
+    label). Every AGPZone width/position calc reads `self.break_.preferred_size()`
+    and `self.break_.LINE_Y_FROM_TOP` generically, so swapping this in is
+    enough; nothing else needs to change."""
+    LINE_Y_FROM_TOP = 0.0
+
+    def preferred_size(self):
+        return (0.0, 0.0)
+
+    def render(self, x, y, w, h):
+        return []
+
+
 class AGPZone(Component):
     """Wrapper: AirGapBreak on the left, then AGP card with optional
     Cleanroom card placed SIDE-BY-SIDE next to it. Each cloud block is
@@ -628,7 +643,11 @@ class CleanroomZone(AGPZone):
     agp_source = 'never'
 
     def __init__(self, config):
-        self.break_ = AirGapBreak()
+        # Opt-in only — every other standalone cleanroom keeps the airgap
+        # break exactly as before. See `_normalize_agps_for_render` in app.py.
+        self.direct_connect = bool(config.get('direct_connect'))
+        self.source_site_ids = config.get('source_site_ids')
+        self.break_ = _NullBreak() if self.direct_connect else AirGapBreak()
         provider = config.get('cloud_provider', 'azure')
         self.agps = [CloudCleanroom(
             cloud_provider=provider,

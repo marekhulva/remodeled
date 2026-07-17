@@ -87,6 +87,13 @@ class BackupDestinationsLayer(Component):
         self.native = list(native_tiers or [])
         self.agp = list(agp_tiers or [])
         self.cloud_provider = (cloud_provider or 'aws').lower()
+        # Native tiers flagged `immutable: true` get a green "✓ Immutable"
+        # line under the capacity (same visual language as the AGP tiles) —
+        # the tile and band grow to fit the extra line.
+        self._native_extra = (0.14 if any(t.get('immutable')
+                                          for t in self.native) else 0.0)
+        self.native_band_h = self.NATIVE_BAND_H + self._native_extra
+        self.native_tile_h = self.NATIVE_TILE_H + self._native_extra
         # Native band gets tinted in the cloud's brand color; AGP band
         # always uses Commvault purple.
         cloud_color_map = {
@@ -113,7 +120,7 @@ class BackupDestinationsLayer(Component):
         h = self.BOX_PAD * 2
         bands = 0
         if n_native:
-            h += self.NATIVE_BAND_H
+            h += self.native_band_h
             bands += 1
         if n_agp:
             h += self.AGP_BAND_H
@@ -142,9 +149,9 @@ class BackupDestinationsLayer(Component):
         if self.native:
             shapes.extend(self._render_native_band(
                 x + self.BOX_PAD, cy,
-                w - self.BOX_PAD * 2, self.NATIVE_BAND_H,
+                w - self.BOX_PAD * 2, self.native_band_h,
                 copy_num=native_copy))
-            cy += self.NATIVE_BAND_H + (self.BAND_GAP if self.agp else 0)
+            cy += self.native_band_h + (self.BAND_GAP if self.agp else 0)
         if self.agp:
             shapes.extend(self._render_agp_band(
                 x + self.BOX_PAD, cy,
@@ -185,10 +192,10 @@ class BackupDestinationsLayer(Component):
                            bold=True, align='left', valign='middle'))
         # Tiles
         tile_x = x + self.BAND_TAG_W + self.TILE_GAP
-        tile_y = y + (h - self.NATIVE_TILE_H) / 2
+        tile_y = y + (h - self.native_tile_h) / 2
         for tier in self.native:
             shapes.extend(self._render_native_tile(
-                tile_x, tile_y, self.NATIVE_TILE_W, self.NATIVE_TILE_H, tier))
+                tile_x, tile_y, self.NATIVE_TILE_W, self.native_tile_h, tier))
             tile_x += self.NATIVE_TILE_W + self.TILE_GAP
         return shapes
 
@@ -223,6 +230,12 @@ class BackupDestinationsLayer(Component):
                            cap_str, fs=self.NATIVE_VOL_FS,
                            color=COLORS['text_muted'],
                            align='left', valign='middle'))
+        if tier.get('immutable'):
+            shapes.append(text(text_x, y + 0.36, text_w, 0.14,
+                               '✓  Immutable',
+                               fs=self.AGP_IMMUT_FS,
+                               color=COLORS['positive'],
+                               bold=True, align='left', valign='middle'))
         return shapes
 
     # ─────────────────────────── AIR GAP band ───────────────────────────

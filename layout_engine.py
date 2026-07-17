@@ -365,7 +365,12 @@ def _place_cleanroom_zone(zone, site_rects, registry, top_y, hint_x=None,
     """Position a standalone Cleanroom zone. The general `position` property
     (same resolver as the AGP) wins when set — e.g. {anchor:'agp', side:'right'}
     puts the cleanroom right of the AGP. Otherwise it defaults to the right of
-    all currently-placed content (or hint_x for the 2nd+ cleanroom)."""
+    all currently-placed content (or hint_x for the 2nd+ cleanroom).
+
+    No site->cleanroom feed line by default (a standalone cleanroom recovers
+    from backups generally, not one site) — UNLESS the zone opted into
+    `direct_connect` (see CleanroomZone / app.py's direct_connect flag), in
+    which case this draws the same bus-line a source draws into an AGP."""
     avail0 = max(2.0, CANVAS_W - MARGIN_RIGHT - MARGIN_LEFT)
     zone.pick_layout(max_w=avail0)
     zw0, zh0 = zone.preferred_size()
@@ -383,7 +388,32 @@ def _place_cleanroom_zone(zone, site_rects, registry, top_y, hint_x=None,
     avail = max(2.0, CANVAS_W - x - MARGIN_RIGHT)
     zone.pick_layout(max_w=avail)
     zw, zh = zone.preferred_size()
-    return list(zone.render(x, y, zw, zh)), x, y, zw, zh
+
+    line_shapes = []
+    if getattr(zone, 'direct_connect', False):
+        target_anchors = zone.routing_anchors(x, y, zw, zh)
+        target_x, target_y = target_anchors['cloud_entry']
+        bus_x = x - 0.15
+        stroke_kw = dict(stroke=COLORS['purple_light'], sw=1.25, dash='dash')
+        src_set = set(zone.source_site_ids or [])
+        feeders = [(cid, comp, cx, cy, cw, ch)
+                  for cid, comp, cx, cy, cw, ch in registry.items()
+                  if _feeds_agp(comp, cid, src_set)]
+        if feeders:
+            bus_y = max(cy + ch for _, _, _, cy, _, ch in feeders) + 0.25
+            for comp_id, comp, cx, cy, cw, ch in feeders:
+                src_anchors = comp.routing_anchors(cx, cy, cw, ch)
+                src_x, src_y_pt = src_anchors.get('storage_bottom',
+                                                   src_anchors['bottom_center'])
+                line_shapes.append(line(src_x, src_y_pt, src_x, bus_y, **stroke_kw))
+                if abs(src_x - bus_x) > 1e-4:
+                    line_shapes.append(line(src_x, bus_y, bus_x, bus_y, **stroke_kw))
+                if abs(bus_y - target_y) > 1e-4:
+                    line_shapes.append(line(bus_x, bus_y, bus_x, target_y, **stroke_kw))
+                line_shapes.append(line(bus_x, target_y, target_x, target_y,
+                                        arrow='end', **stroke_kw))
+
+    return line_shapes + list(zone.render(x, y, zw, zh)), x, y, zw, zh
 
 
 def _place_agp_zone_bottom(zone, ay, source_site_ids, registry, hint_x=None):
@@ -674,8 +704,7 @@ def generate_layout(scenario):
     unity_reserve = 0.0
     header_zone   = by_zone.get('header', [])
     if scenario.get('unity', True) and not header_zone:
-        uc = UnityCard()
-        header_zone = [('__unity__', uc, None)]
+        header_zone = [('__unity__', UnityCard(), None)]
 
     for comp_id, comp, _ in header_zone:
         pw, ph = comp.preferred_size()
