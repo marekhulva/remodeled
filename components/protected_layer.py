@@ -38,6 +38,15 @@ def make_target(kind, **kwargs):
         # dedup backend (via DD Boost). Accept a few aliases for parser
         # ergonomics.
         return DataDomainTarget()
+    if kind in ('azure_blob', 'azure_storage', 'blob'):
+        # Azure Blob as a pure backup TARGET (e.g. MABS / Azure Backup Server
+        # ships an offsite copy here). Not a workload — the storage box itself.
+        # Reuses StorageRepoBox so its #001F3D fill matches the rest of the
+        # data layer (and stays detectable by the attack-sim storage sweep).
+        return StorageRepoBox(label='Blob Storage',
+                              sublabel=kwargs.get('sublabel') or 'LRS · soft-delete only',
+                              color='#0078D4',
+                              covers=kwargs.get('covers'))
     if kind in ('rsv', 'azure_rsv', 'recovery_services_vault'):
         # Azure Recovery Services Vault — the STORAGE layer for Azure-native
         # backups (VM/Files/SQL-in-VM). Distinct from the Azure Backup

@@ -194,12 +194,19 @@ class OnPremSite(Component):
 
         # Track the inner children's positions so we can compute anchor Ys
         # later (which child is the vendor stack, which is the data layer).
-        cas = ClientsAndStorage(workloads or ['VMs'], vm_count, storage_tb,
-                                is_commvault=self.is_commvault,
-                                unit_label=self.unit_label,
-                                platforms=platforms,
-                                platforms_assumed=platforms_assumed,
-                                max_chips_per_row=chips_per_row)
+        # Pure-storage destination card: a site with NO workloads but a real
+        # storage layer (e.g. an Azure account that only holds a Blob backup
+        # target). Suppress the workload/clients row entirely so the card is
+        # strictly the Protected Data Layer. Every other site (workloads
+        # present, or no storage layer) keeps the original 'VMs' fallback.
+        storage_only = (not workloads) and (not no_local_storage)
+        cas = (None if storage_only else
+               ClientsAndStorage(workloads or ['VMs'], vm_count, storage_tb,
+                                 is_commvault=self.is_commvault,
+                                 unit_label=self.unit_label,
+                                 platforms=platforms,
+                                 platforms_assumed=platforms_assumed,
+                                 max_chips_per_row=chips_per_row))
         # `spotlight` accepts one dict or a list of dicts — each becomes its
         # own full-width strip, stacked in order below the vendor card.
         spot_cfgs = ((spotlight if isinstance(spotlight, list) else [spotlight])
