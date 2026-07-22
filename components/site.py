@@ -150,21 +150,31 @@ class OnPremSite(Component):
             # else: ma_count stays 0 — HSX hosts the movers, no gateways drawn
         # Hyperconverged sites suppress the Command-Center / data-mover row
         # entirely — the ClusterAppliance below carries all those roles.
-        command_center_row = (
-            HStack([CommvaultCloudCard() if (hosted and self.is_commvault)
-                    else BackupSoftwareStack(vendor=backup_software,
-                                             hosted_by_vendor=hosted),
-                    ADEnterpriseCard.from_dict(ad_enterprise)
-                    if (ad_enterprise and self.is_commvault) else None,
-                    MediaAgent(count=ma_count, badge=ma_badge,
+        # Gateways (GW server icons): for a hosted Commvault SaaS card they go
+        # BELOW the full-width card as their own centered row; for every other
+        # layout they stay inline to the right of the card (unchanged).
+        saas_hosted = hosted and self.is_commvault
+        gateways = (MediaAgent(count=ma_count, badge=ma_badge,
                                label_singular=ma_label_singular,
                                label_plural=ma_label_plural,
                                badge_fill=ma_badge_fill)
-                    if ma_count > 0 else None],
-                   gap=0.10, align='center')
-            if (self._is_three_tier_vendor and not self._is_hyperconverged)
-            else None
-        )
+                    if ma_count > 0 else None)
+        ade_card = (ADEnterpriseCard.from_dict(ad_enterprise)
+                    if (ad_enterprise and self.is_commvault) else None)
+        gateway_row = None
+        if self._is_three_tier_vendor and not self._is_hyperconverged:
+            if saas_hosted:
+                command_center_row = HStack([CommvaultCloudCard(), ade_card],
+                                            gap=0.10, align='center')
+                gateway_row = gateways          # placed below the card in children[]
+            else:
+                command_center_row = HStack(
+                    [BackupSoftwareStack(vendor=backup_software,
+                                         hosted_by_vendor=hosted),
+                     ade_card, gateways],
+                    gap=0.10, align='center')
+        else:
+            command_center_row = None
 
         # Cloud sites pass `destinations: {native: [...], agp: [...]}` instead
         # of an on-prem backup_target. Build a BackupDestinationsLayer from
@@ -219,7 +229,7 @@ class OnPremSite(Component):
         spot_cfgs = ((spotlight if isinstance(spotlight, list) else [spotlight])
                      if spotlight else [])
         spots = [WorkloadSpotlight.from_dict(s) for s in spot_cfgs if s]
-        children = [cas, command_center_row, *spots, dest_layer, plds]
+        children = [cas, command_center_row, gateway_row, *spots, dest_layer, plds]
         self._inner_children = [c for c in children if c]
         self._idx_vendor = self._inner_children.index(command_center_row) \
                            if command_center_row else None
