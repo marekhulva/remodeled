@@ -27,6 +27,7 @@ GRADIENTS = {
 IMAGES = {
     'commvault_logo':    'extracted/slide6_Picture_5_0accdd8f.png',
     'pure_storage':      'vendor-icons/pure_flasharray.png',
+    'vxrail_cluster':    'vendor-icons/vxrail_cluster.png',
     'azure':             'extracted/slide6_Picture_2_a850ef43.png',
     'm365':              'extracted/slide6_Picture_2_cc4a9c1c.png',
     # Backup vendor UI screenshots (used by BackupSoftwareStack card)

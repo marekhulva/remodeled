@@ -18,6 +18,7 @@ from .tokens import COLORS
 from .header_bar import HeaderBar
 from .hsx_table import HSXTable
 from .pure_target import PureStorageTarget
+from .vxrail_target import VxRailTarget
 from .netapp_target import NetAppTarget
 from .data_domain_target import DataDomainTarget
 from .rsv_target import RSVTarget
@@ -31,6 +32,10 @@ from .tokens import SPACE
 def make_target(kind, **kwargs):
     if kind == 'pure':
         return PureStorageTarget()
+    if kind in ('vxrail', 'vxrail_cluster', 'production_storage'):
+        # Primary backup stored on the SAME VxRail cluster that runs
+        # production — the backup repo IS the production hardware.
+        return VxRailTarget()
     if kind == 'netapp':
         return NetAppTarget()
     if kind in ('data_domain', 'datadomain', 'dd'):
