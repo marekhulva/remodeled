@@ -224,8 +224,14 @@ def _route_connections(scenario, row_dicts, registry):
         ta = registry.anchors(c['to'])
         sx, sy = fa['bottom_center']
         tx, ty = ta['bottom_center']
-        shapes.extend(Connection(sx, sy, tx, ty,
-                                 c.get('speed', ''), bus_y=lane_y).render())
+        # Repo→scenario derivation renames `speed`→`label`; accept either.
+        label = c.get('label') or c.get('speed', '')
+        # Connection defaults to a WHITE stroke (invisible on the light embed
+        # canvas). Inter-site links are generic networking lines — a neutral
+        # slate reads on both light and dark, and stays distinct from the
+        # purple AGP air-gap feed (which is Commvault-branded, not this).
+        shapes.extend(Connection(sx, sy, tx, ty, label, bus_y=lane_y,
+                                 stroke=COLORS['border_medium']).render())
     return shapes
 
 
