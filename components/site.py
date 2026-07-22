@@ -12,7 +12,7 @@ Stacks (top to bottom):
   └──────────────────────────────────────────────────┘
   Callout (below container — "All Backups Immutable", etc.)
 """
-from .base import Component, rect, text
+from .base import Component, rect, text, line
 from .tokens import COLORS, VENDOR_ARCH
 from .layout_helpers import VStack, HStack
 from .clients_box import ClientsAndStorage
@@ -102,6 +102,13 @@ class OnPremSite(Component):
         # of the Command Center card. Parser should ask the user how
         # many MAs — default 1 when non-HSX, 0 when HSX.
         no_local_storage = backup_target in (None, 'none', 'cloud')
+
+        # Backup lands on the SAME hardware that runs production (e.g. primary
+        # backup written to the production VxRail cluster). Drives a red bracket
+        # in render() that visually ties the workloads row to the data layer so
+        # it's obvious the production cluster IS the backup target.
+        self._backup_on_prod = backup_target in (
+            'vxrail', 'vxrail_cluster', 'production_storage')
 
         # Hyperconverged backup targets (Rubrik / Cohesity / Unitrends) fuse
         # controller + data mover + storage into one cluster appliance —
@@ -349,6 +356,43 @@ class OnPremSite(Component):
             inner_x, inner_y, inner_w,
             self._inner.preferred_size()[1],
         ))
+
+        # Backup-on-production bracket: a red "[" spanning the workloads row
+        # down to the VxRail data layer, with a "SAME VxRail CLUSTER" tag in the
+        # left margin pointing at it — makes it unmistakable that the production
+        # cluster is also the backup target (one blast radius). Only fires when
+        # backup_target resolves to production hardware.
+        if self._backup_on_prod and self._idx_pld is not None:
+            red = COLORS['negative']
+            cyy = inner_y
+            pos = []
+            for c in self._inner_children:
+                pos.append(cyy)
+                cyy += c.preferred_size()[1] + self._inner_gap
+            y_top = pos[0]                                   # top of workloads row
+            pld = self._inner_children[self._idx_pld]
+            y_bot = pos[self._idx_pld] + pld.preferred_size()[1]  # bottom of PDL
+            bxx, tick = x + 0.05, 0.11
+            for seg in ((bxx, y_top, bxx, y_bot),
+                        (bxx, y_top, bxx + tick, y_top),
+                        (bxx, y_bot, bxx + tick, y_bot)):
+                shapes.append(line(*seg, stroke=red, sw=1.6, dash='solid'))
+            # Tag pill in the left margin, centered on the bracket, with a short
+            # dashed connector into the bracket. Assumes room to the left (true
+            # for a primary/leftmost site — which is where this pattern lives).
+            lab_w, lab_h = 1.34, 0.44
+            lab_x = x - lab_w - 0.14
+            mid_y = (y_top + y_bot) / 2
+            lab_y = mid_y - lab_h / 2
+            shapes.append(rect(lab_x, lab_y, lab_w, lab_h,
+                               fill=COLORS['subzone_bg'], stroke=red, sw=1.0,
+                               radius=0.05))
+            shapes.append(text(lab_x + 0.06, lab_y, lab_w - 0.12, lab_h,
+                               'SAME VxRail CLUSTER\nruns production + stores its backup',
+                               fs=7.5, color=red, bold=True,
+                               align='center', valign='middle'))
+            shapes.append(line(lab_x + lab_w, mid_y, bxx, mid_y,
+                               stroke=red, sw=1.0, dash='dash', arrow='end'))
 
         # GAP callouts for non-CV sites. The outer ones live in scatter zones
         # OUTSIDE the container (above and below); the middle one stays
