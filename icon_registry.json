@@ -163,6 +163,26 @@
     "format": "svg",
     "aliases": []
   },
+  "windows": {
+    "tier": "tech",
+    "iconify": "logos:microsoft-windows",
+    "format": "svg",
+    "aliases": [
+      "windows server",
+      "win",
+      "ms windows",
+      "microsoft windows"
+    ]
+  },
+  "linux": {
+    "tier": "tech",
+    "iconify": "logos:linux-tux",
+    "format": "svg",
+    "aliases": [
+      "tux",
+      "unix"
+    ]
+  },
   "kubernetes": {
     "tier": "tech",
     "iconify": "logos:kubernetes",
