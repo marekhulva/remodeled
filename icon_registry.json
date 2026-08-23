@@ -104,6 +104,15 @@
       "vbr"
     ]
   },
+  "barracuda": {
+    "tier": "vendor",
+    "iconify": "simple-icons:barracuda",
+    "format": "svg",
+    "aliases": [
+      "barracuda backup",
+      "barracuda networks"
+    ]
+  },
   "hpe": {
     "tier": "vendor",
     "iconify": "simple-icons:hp",

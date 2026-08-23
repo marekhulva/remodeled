@@ -87,6 +87,17 @@ VENDOR_CONFIG = {
         # that it's Microsoft's native backup, not a 3rd-party tool.
         'hosted_label': 'Native Azure Backups',
     },
+    'barracuda': {
+        # No UI screenshot bundled — fall back to the vendor logo, same
+        # pattern as Veeam. Backup lands on general-purpose server
+        # hardware (backup_target='none'), so this card is the only
+        # vendor-branded element for the site.
+        'ui_key':     None,
+        'logo_key':   'barracuda_logo',
+        'badge':      'BAK',                          # Barracuda Backup
+        'badge_fill': '#EC1C24',                      # Barracuda red
+        'label':      'Barracuda Backup Server',
+    },
     # Hyperconverged vendors (Rubrik, Cohesity, Unitrends) are NOT listed
     # here — they don't use the three-tier model (no separate CS card +
     # MAs + storage). They render via ClusterAppliance instead, which
@@ -123,6 +134,7 @@ class BackupSoftwareStack(Component):
     SAAS_DISPLAY = {
         'commvault':    'Commvault',
         'veeam':        'Veeam',
+        'barracuda':    'Barracuda',
         'networker':    'Dell',
         'avamar':       'Dell',
         'azure_backup': 'Azure Backup',

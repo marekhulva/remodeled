@@ -35,6 +35,7 @@ IMAGES = {
     # Vendor logos used as fallback when a vendor has no UI screenshot
     # (synced via scripts/sync_icons.py from Iconify).
     'veeam_logo':        'icons/vendor/veeam.png',
+    'barracuda_logo':    'icons/vendor/barracuda.png',
     'dell_logo':         'icons/vendor/dell.png',
     'cisco_logo':        'icons/vendor/cisco.png',
     'netapp_logo':       'icons/vendor/netapp.png',
