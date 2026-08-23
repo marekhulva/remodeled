@@ -1295,5 +1295,15 @@
     "aliases": [
       "Wasabi Cloud Storage"
     ]
+  },
+  "barracuda": {
+    "tier": "vendor",
+    "iconify": "mdi:shield-lock-outline",
+    "format": "svg",
+    "aliases": [
+      "barracuda networks",
+      "barracuda backup"
+    ],
+    "_note": "No official Barracuda mark on Iconify (simple-icons has none); using a generic shield glyph as stand-in."
   }
 }
