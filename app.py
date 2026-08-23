@@ -43,10 +43,11 @@ Output ONLY valid JSON. No explanation, no markdown fences, no commentary — ju
   "workloads": ["VMs", "Databases", "File Systems", "Active Directory", "Applications", "Exchange", "SAP", "NAS"],
   "vm_count": 100,                         // number of VMs / endpoints
   "storage_tb": 10,                        // raw protected data in TB
-  "backup_software": "commvault" | "veeam" | "networker" | "avamar" | "rubrik" | "cohesity" | "unitrends",
+  "backup_software": "commvault" | "veeam" | "barracuda" | "networker" | "avamar" | "rubrik" | "cohesity" | "unitrends",
   // Three-tier vendors (separate controller + data movers + storage cards):
   //   "commvault"  — CommServe + Media Agents + HSX/Pure/NetApp. Badge "CS" + "MA".
   //   "veeam"      — Backup Server + Backup Proxies + Repository / SOBR. Badge "VBR" + "PX". Veeam green.
+  //   "barracuda"  — Backup Server + Backup Proxies + generic repository (backup_target="none"). Badge "BAK" + "PX". Barracuda red.
   //   "networker"  — NetWorker Server + Storage Nodes + Data Domain. Badge "NW" + "SN". Dell blue.
   //   "avamar"     — Avamar Server + Data Movers + Avamar Data Store / Data Domain. Badge "AV" + "DM".
   // Hyperconverged vendors (single cluster fuses controller + movers + storage — NO separate cards):

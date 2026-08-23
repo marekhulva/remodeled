@@ -141,6 +141,14 @@ VENDOR_ARCH = {
         'ma_label_plural':   'Backup Proxies',
         'badge_fill': '#00B143',     # Veeam green
     },
+    'barracuda': {
+        'cs_badge': 'BAK',
+        'cs_label': 'Barracuda Backup Server',
+        'ma_badge': 'PX',
+        'ma_label_singular': 'Backup Proxy',
+        'ma_label_plural':   'Backup Proxies',
+        'badge_fill': '#EC1C24',     # Barracuda red
+    },
     'networker': {
         'cs_badge': 'NW',
         'cs_label': 'NetWorker Server',
