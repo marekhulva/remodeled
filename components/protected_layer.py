@@ -18,6 +18,7 @@ from .tokens import COLORS
 from .header_bar import HeaderBar
 from .hsx_table import HSXTable
 from .pure_target import PureStorageTarget
+from .generic_server_target import GenericServerTarget
 from .vxrail_target import VxRailTarget
 from .netapp_target import NetAppTarget
 from .data_domain_target import DataDomainTarget
@@ -58,6 +59,13 @@ def make_target(kind, **kwargs):
         # control-plane card (BackupSoftwareStack) that sits above it.
         return RSVTarget(redundancy=kwargs.get('redundancy', 'RA-GRS / GRS'),
                         covers=kwargs.get('covers'))
+    if kind in ('server', 'servers', 'generic', 'generic_server', 'disk',
+                'unknown', 'none'):
+        # Backups land on plain servers/disk with no specific appliance
+        # vendor (or the brand is unknown). MUST be handled explicitly —
+        # the fallback at the bottom of this function returns HSXTable,
+        # which would wrongly imply Commvault HyperScale X hardware.
+        return GenericServerTarget()
     if is_hyperconverged(kind):
         # Rubrik / Cohesity / Unitrends — the cluster IS the controller +
         # data movers + storage. Entire site in-container layout collapses

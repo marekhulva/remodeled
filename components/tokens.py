@@ -47,6 +47,7 @@ IMAGES = {
     'unity_ui':          'vendor-ui/unity_ui.png',
     # Shared CommServe / backup-server indicator pieces
     'cs_server':         'vendor-icons/cs_server.png',
+    'generic_server':    'icons/generic/server.png',
     'cs_lock':           'vendor-icons/cs_lock.png',
     # Air Gap Protect + Cloud Cleanroom icons
     'agp_cloud':         'vendor-icons/agp_cloud.png',
