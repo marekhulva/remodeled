@@ -104,15 +104,6 @@
       "vbr"
     ]
   },
-  "barracuda": {
-    "tier": "vendor",
-    "iconify": "simple-icons:barracuda",
-    "format": "svg",
-    "aliases": [
-      "barracuda backup",
-      "barracuda networks"
-    ]
-  },
   "hpe": {
     "tier": "vendor",
     "iconify": "simple-icons:hp",
@@ -1322,6 +1313,16 @@
     "aliases": [
       "powerstore",
       "dell powerstore"
+    ]
+  },
+  "server": {
+    "tier": "generic",
+    "iconify": "mdi:server",
+    "format": "svg",
+    "aliases": [
+      "general server",
+      "generic server",
+      "commodity server"
     ]
   }
 }
