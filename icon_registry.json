@@ -1305,5 +1305,14 @@
       "barracuda backup"
     ],
     "_note": "No official Barracuda mark on Iconify (simple-icons has none); using a generic shield glyph as stand-in."
+  },
+  "dell_powerstore": {
+    "tier": "storage",
+    "iconify": "simple-icons:dell",
+    "format": "svg",
+    "aliases": [
+      "powerstore",
+      "dell powerstore"
+    ]
   }
 }
