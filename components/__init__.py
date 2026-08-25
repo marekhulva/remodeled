@@ -22,6 +22,7 @@ from .saas_agp_card import SaaSAGPCard
 from .connection import Connection
 from .agp import AGPZone, AGPBlock, CloudCleanroom, AirGapBreak, CleanroomZone
 from .unity_card import UnityCard
+from .saas_capability_card import SaaSCapabilityCard
 from .commvault_cloud_card import CommvaultCloudCard
 
 __all__ = [
@@ -35,5 +36,5 @@ __all__ = [
     'SaaSApplicationsBox', 'SaaSSite', 'SaaSAppCard',
     'Connection',
     'AGPZone', 'AGPBlock', 'CloudCleanroom', 'AirGapBreak', 'CleanroomZone',
-    'UnityCard', 'CommvaultCloudCard',
+    'UnityCard', 'SaaSCapabilityCard', 'CommvaultCloudCard',
 ]

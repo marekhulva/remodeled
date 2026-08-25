@@ -23,7 +23,7 @@ never changes.
 import re
 from collections import defaultdict
 
-from components import AGPZone, UnityCard, COLORS, CleanroomZone
+from components import AGPZone, UnityCard, SaaSCapabilityCard, COLORS, CleanroomZone
 from components.saas_agp_card import SaaSAGPCard
 from components.base import text, line, oval
 from components.connection import Connection as _ConnStyle
@@ -712,9 +712,26 @@ def generate_layout(scenario):
     if scenario.get('unity', True) and not header_zone:
         header_zone = [('__unity__', UnityCard(), None)]
 
+    # "Why SaaS" capability check-list — shown once (not per site) whenever
+    # the design sells Commvault SaaS. Scenario can override the bullets via
+    # `saas_capabilities`, or suppress the card with `saas_capabilities: []`.
+    _saas_caps = scenario.get('saas_capabilities')
+    _selling_saas = any(
+        (s.get('deployment') or '').lower() == 'saas'
+        for s in (scenario.get('sites') or [])
+    )
+    if _selling_saas and _saas_caps != []:
+        header_zone = list(header_zone) + [
+            ('__saas_caps__', SaaSCapabilityCard(capabilities=_saas_caps), None)
+        ]
+
+    # Lay header components left-to-right; they previously all registered at
+    # MARGIN_LEFT and would overlap each other once there was more than one.
+    header_x = MARGIN_LEFT
     for comp_id, comp, _ in header_zone:
         pw, ph = comp.preferred_size()
-        registry.register(comp_id, comp, MARGIN_LEFT, MARGIN_TOP - 0.05, pw, ph)
+        registry.register(comp_id, comp, header_x, MARGIN_TOP - 0.05, pw, ph)
+        header_x += pw + 0.18
         unity_reserve = max(unity_reserve, ph + 0.12)
 
     row_top_y = MARGIN_TOP + 0.1 + unity_reserve
@@ -933,13 +950,20 @@ def generate_layout(scenario):
                 else:
                     s['x'] = s.get('x', 0) + shift
 
-    # Center header cards over shifted content
+    # Center header cards over shifted content. Center them as a GROUP —
+    # centering each one individually stacked them all on the same spot as
+    # soon as there was more than one header card.
     content_w_so_far, _ = _content_bbox(shapes)
-    for comp_id, comp, _ in header_zone:
-        pw, ph = comp.preferred_size()
-        ux = max(MARGIN_LEFT, (content_w_so_far - pw) / 2)
+    HEADER_GAP = 0.18
+    header_sizes = [(comp, comp.preferred_size()) for _, comp, _ in header_zone]
+    if header_sizes:
+        group_w = (sum(pw for _, (pw, _) in header_sizes)
+                   + HEADER_GAP * (len(header_sizes) - 1))
+        hx = max(MARGIN_LEFT, (content_w_so_far - group_w) / 2)
         uy = MARGIN_TOP - 0.05
-        shapes = shapes[:1] + list(comp.render(ux, uy, pw, ph)) + shapes[1:]
+        for comp, (pw, ph) in header_sizes:
+            shapes = shapes[:1] + list(comp.render(hx, uy, pw, ph)) + shapes[1:]
+            hx += pw + HEADER_GAP
 
     # ── Phase 10: Output ───────────────────────────────────────────────────
     content_w, content_h = _content_bbox(shapes)
