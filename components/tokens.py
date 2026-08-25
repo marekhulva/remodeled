@@ -36,6 +36,7 @@ IMAGES = {
     # (synced via scripts/sync_icons.py from Iconify).
     'veeam_logo':        'icons/vendor/veeam.png',
     'barracuda_logo':    'icons/vendor/barracuda.png',
+    'zerto_logo':        'icons/vendor/zerto.png',
     'dell_logo':         'icons/vendor/dell.png',
     'cisco_logo':        'icons/vendor/cisco.png',
     'netapp_logo':       'icons/vendor/netapp.png',
@@ -149,6 +150,14 @@ VENDOR_ARCH = {
         'ma_label_singular': 'Backup Proxy',
         'ma_label_plural':   'Backup Proxies',
         'badge_fill': '#EC1C24',     # Barracuda red
+    },
+    'zerto': {
+        'cs_badge': 'ZVM',
+        'cs_label': 'Zerto Virtual Manager (ZVM)',
+        'ma_badge': 'VRA',
+        'ma_label_singular': 'Virtual Replication Appliance (VRA)',
+        'ma_label_plural':   'Virtual Replication Appliances (VRAs)',
+        'badge_fill': '#FF6600',     # Zerto / HPE orange
     },
     'networker': {
         'cs_badge': 'NW',

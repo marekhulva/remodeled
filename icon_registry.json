@@ -1306,6 +1306,19 @@
     ],
     "_note": "No official Barracuda mark on Iconify (simple-icons has none); using a generic shield glyph as stand-in."
   },
+  "zerto": {
+    "tier": "vendor",
+    "iconify": "mdi:cloud-sync-outline",
+    "format": "svg",
+    "aliases": [
+      "zerto",
+      "zerto virtual replication",
+      "hpe zerto",
+      "zvm",
+      "zerto virtual manager"
+    ],
+    "_note": "No official Zerto mark on Iconify (checked simple-icons/logos/selfhst — none found); using a generic replication/sync glyph as stand-in, same pattern as barracuda."
+  },
   "dell_powerstore": {
     "tier": "storage",
     "iconify": "simple-icons:dell",

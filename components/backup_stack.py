@@ -98,6 +98,18 @@ VENDOR_CONFIG = {
         'badge_fill': '#EC1C24',                      # Barracuda red
         'label':      'Barracuda Backup Server',
     },
+    'zerto': {
+        # No UI screenshot bundled — fall back to the vendor logo, same
+        # pattern as Veeam/Barracuda. Zerto (HPE-owned) replicates to
+        # whatever target storage the site has — it doesn't own storage,
+        # so this follows the software-vendor pattern, not a hyperconverged
+        # cluster appliance.
+        'ui_key':     None,
+        'logo_key':   'zerto_logo',
+        'badge':      'ZVM',                          # Zerto Virtual Manager
+        'badge_fill': '#FF6600',                      # Zerto / HPE orange
+        'label':      'Zerto Virtual Manager (ZVM)',
+    },
     # Hyperconverged vendors (Rubrik, Cohesity, Unitrends) are NOT listed
     # here — they don't use the three-tier model (no separate CS card +
     # MAs + storage). They render via ClusterAppliance instead, which
@@ -138,6 +150,7 @@ class BackupSoftwareStack(Component):
         'networker':    'Dell',
         'avamar':       'Dell',
         'azure_backup': 'Azure Backup',
+        'zerto':        'Zerto',
     }
 
     def __init__(self, vendor='commvault', label=None,
