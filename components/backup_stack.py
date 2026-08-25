@@ -31,7 +31,7 @@ Adding a new vendor:
   3. add an entry to VENDOR_CONFIG below (label + ui_key); badge/color
      default to 'BS' + purple if not overridden.
 """
-from .base import Component, rect, text, oval, image
+from .base import Component, rect, text, oval, image, fitted_image
 from .tokens import COLORS, IMAGES
 
 
@@ -221,11 +221,13 @@ class BackupSoftwareStack(Component):
         if self._ui_src:
             shapes.append(image(ui_x, content_y, ui_w, content_h, self._ui_src))
         elif self._logo_src and not self.hosted_by_commvault:
+            # Letterbox into the slot — wide wordmarks (VMware ~6:1,
+            # Hyper-V ~3.4:1) were being squashed into a square before.
             logo_size = min(content_h * 0.85, ui_w * 0.85)
             logo_x = ui_x + (ui_w - logo_size) / 2
             logo_y = content_y + (content_h - logo_size) / 2
-            shapes.append(image(logo_x, logo_y,
-                                logo_size, logo_size, self._logo_src))
+            shapes.append(fitted_image(logo_x, logo_y,
+                                       logo_size, logo_size, self._logo_src))
 
         # Backup Server cluster (left side):
         #   [ lock ] [ server ]  — lock sits to the LEFT of the server with a

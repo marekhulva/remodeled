@@ -1308,8 +1308,8 @@
   },
   "zerto": {
     "tier": "vendor",
-    "iconify": "mdi:cloud-sync-outline",
-    "format": "svg",
+    "iconify": "",
+    "format": "png",
     "aliases": [
       "zerto",
       "zerto virtual replication",
@@ -1317,7 +1317,7 @@
       "zvm",
       "zerto virtual manager"
     ],
-    "_note": "No official Zerto mark on Iconify (checked simple-icons/logos/selfhst — none found); using a generic replication/sync glyph as stand-in, same pattern as barracuda."
+    "_note": "Official Zerto wordmark from zerto.com (Iconify has no Zerto icon). White bg knocked out; HPE tagline cropped off since it's dark-on-black and illegible at diagram scale. Not managed by sync_icons.py \u2014 do not --force overwrite."
   },
   "dell_powerstore": {
     "tier": "storage",

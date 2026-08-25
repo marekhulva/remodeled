@@ -9,6 +9,7 @@ Shapes returned are plain dicts consumed by both the canvas (Fabric.js)
 and PPTX renderers. Coordinates are in inches; the canvas is infinite, so
 components render at preferred_size() and never get squeezed.
 """
+import os as _os
 
 
 class Component:
@@ -125,6 +126,52 @@ def image(x, y, w, h, src):
     return {'type': 'image', 'x': round(x, 4), 'y': round(y, 4),
             'w': round(w, 4), 'h': round(h, 4),
             'src': src}
+
+
+_ASSETS_ROOT = _os.path.join(
+    _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), 'assets')
+_ASPECT_CACHE = {}
+
+
+def image_aspect(src):
+    """Width / height of an asset, or None if it can't be read.
+
+    sync_icons.py deliberately saves logos at their natural aspect ratio
+    (no square padding), so callers placing a logo in a fixed box must
+    letterbox it themselves — see fitted_image().
+    """
+    if src in _ASPECT_CACHE:
+        return _ASPECT_CACHE[src]
+    aspect = None
+    try:
+        from PIL import Image as _PILImage
+        with _PILImage.open(_os.path.join(_ASSETS_ROOT, src)) as im:
+            w, h = im.size
+            if w and h:
+                aspect = w / h
+    except Exception:
+        aspect = None
+    _ASPECT_CACHE[src] = aspect
+    return aspect
+
+
+def fitted_image(x, y, box_w, box_h, src):
+    """Place an image centered inside a box WITHOUT distorting it.
+
+    Passing a non-square logo into a square slot (the old behaviour) squashed
+    wide wordmarks badly — VMware is ~6:1, Hyper-V ~3.4:1. This scales to fit
+    the box and centers the leftover space.
+    """
+    aspect = image_aspect(src)
+    if not aspect:
+        return image(x, y, box_w, box_h, src)
+    if box_w / box_h > aspect:      # box is wider than the image → height-bound
+        h = box_h
+        w = h * aspect
+    else:                            # box is taller/narrower → width-bound
+        w = box_w
+        h = w / aspect
+    return image(x + (box_w - w) / 2, y + (box_h - h) / 2, w, h, src)
 
 
 def line(x1, y1, x2, y2, stroke='#5C5F6B', sw=1, dash='dash', arrow=None):
