@@ -18,6 +18,7 @@ from .cloud_site import CloudSite
 from .saas_apps import SaaSApplicationsBox
 from .saas_site import SaaSSite
 from .saas_app_card import SaaSAppCard
+from .ad_forest_site import ADForestSite
 from .saas_agp_card import SaaSAGPCard
 from .connection import Connection
 from .agp import AGPZone, AGPBlock, CloudCleanroom, AirGapBreak, CleanroomZone
@@ -33,7 +34,7 @@ __all__ = [
     'BackupSoftwareStack', 'HSXTable', 'PureStorageTarget', 'ClusterAppliance',
     'ProtectedDataLayer', 'BackupDestinationsLayer',
     'ProtectionStatus', 'Callout', 'OnPremSite', 'CloudSite',
-    'SaaSApplicationsBox', 'SaaSSite', 'SaaSAppCard',
+    'SaaSApplicationsBox', 'SaaSSite', 'SaaSAppCard', 'ADForestSite',
     'Connection',
     'AGPZone', 'AGPBlock', 'CloudCleanroom', 'AirGapBreak', 'CleanroomZone',
     'UnityCard', 'SaaSCapabilityCard', 'CommvaultCloudCard',

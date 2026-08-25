@@ -7,14 +7,15 @@ Adding a new diagram component type:
 
 No isinstance checks. No if/elif chains. Just a dict lookup.
 """
-from components import OnPremSite, CloudSite, SaaSSite, SaaSAppCard
+from components import OnPremSite, CloudSite, SaaSSite, SaaSAppCard, ADForestSite
 
 
 COMPONENT_REGISTRY = {
-    'on_prem':  OnPremSite,
-    'cloud':    CloudSite,
-    'saas':     SaaSSite,
-    'saas_app': SaaSAppCard,
+    'on_prem':   OnPremSite,
+    'cloud':     CloudSite,
+    'saas':      SaaSSite,
+    'saas_app':  SaaSAppCard,
+    'ad_forest': ADForestSite,
 }
 
 
