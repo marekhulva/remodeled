@@ -14,8 +14,16 @@ class Callout(Component):
         # mini-callout class — everything scales together.
         self.scale = scale
 
+    # Approx advance width per character at fs=9 bold, in inches. Used to
+    # size the box to its text — a fixed 2.2" width was fine for short
+    # messages like "Immutable" but wrapped longer ones such as
+    # "Auto Recovery · 15-min RPO" onto a second line.
+    CHAR_W = 0.085
+    MIN_W = 2.2
+
     def preferred_size(self):
-        return (2.2 * self.scale, self.H * self.scale)
+        text_w = 0.20 + 0.02 + len(self.message) * self.CHAR_W
+        return (max(self.MIN_W, text_w) * self.scale, self.H * self.scale)
 
     def render(self, x, y, w, h):
         if self.kind == 'positive':

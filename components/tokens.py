@@ -153,10 +153,13 @@ VENDOR_ARCH = {
     },
     'zerto': {
         'cs_badge': 'ZVM',
-        'cs_label': 'Zerto Virtual Manager (ZVM)',
+        # Keep labels short — these render in a narrow slot under the icon.
+        # A 35-char label wrapped to four lines and spilled outside the site
+        # container. The badges already read ZVM / VRA, so don't repeat them.
+        'cs_label': 'Zerto Virtual Manager',
         'ma_badge': 'VRA',
-        'ma_label_singular': 'Virtual Replication Appliance (VRA)',
-        'ma_label_plural':   'Virtual Replication Appliances (VRAs)',
+        'ma_label_singular': 'VRA',
+        'ma_label_plural':   'VRAs',
         'badge_fill': '#FF6600',     # Zerto / HPE orange
     },
     'networker': {
