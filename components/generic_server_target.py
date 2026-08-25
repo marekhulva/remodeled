@@ -27,8 +27,11 @@ class GenericServerTarget(Component):
         shapes = []
         if IMAGES.get('generic_server'):
             shapes.append(image(bx, by, self.W, img_h, IMAGES['generic_server']))
-        shapes.append(text(bx, by + img_h + self.LABEL_GAP,
-                           self.W, self.LABEL_H,
+        # Same overflow allowance as MediaAgent — "Backup Servers" is wider
+        # than the 1.1in icon and was wrapping onto the retention line.
+        label_pad = 0.30
+        shapes.append(text(bx - label_pad, by + img_h + self.LABEL_GAP,
+                           self.W + label_pad * 2, self.LABEL_H,
                            self.label, fs=10, color=COLORS['text_muted'],
                            bold=True, align='center', valign='top'))
         return shapes

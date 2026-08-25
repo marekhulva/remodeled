@@ -92,8 +92,14 @@ class MediaAgent(Component):
         # Single shared label under the whole group
         label = (self.label_singular if self.count == 1
                  else f'{self.label_plural} ({self.count})')
-        shapes.append(text(x, y + server_size + label_gap,
-                           w, label_h,
+        # Let the label spill symmetrically past the icon group's narrow
+        # footprint. On a single-site diagram the group is only ~0.5in wide,
+        # so "Backup Proxy" / "Media Agents (2)" wrapped and pushed outside
+        # the site container. It's centred, so overflowing into the
+        # surrounding gap is free.
+        label_pad = 0.30
+        shapes.append(text(x - label_pad, y + server_size + label_gap,
+                           w + label_pad * 2, label_h,
                            label, fs=max(5, round(8 * scale)),
                            color=COLORS['text_primary'],
                            align='center', valign='middle'))

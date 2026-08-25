@@ -271,7 +271,12 @@ class AirGapBreak(Component):
 
         # "Airgap" label below the wall
         label_y = wall_y + self.WALL_SIZE + self.LABEL_GAP
-        shapes.append(text(x, label_y, w, self.LABEL_H,
+        # Let the label overflow the component's narrow 0.5in footprint —
+        # '"Airgap"' doesn't fit and was wrapping, stranding the closing
+        # quote on its own line. It's centred, so spilling symmetrically
+        # into the surrounding gap costs nothing.
+        label_pad = 0.25
+        shapes.append(text(x - label_pad, label_y, w + label_pad * 2, self.LABEL_H,
                            '"Airgap"', fs=9,
                            color=COLORS['text_primary'],
                            align='center', valign='middle'))
